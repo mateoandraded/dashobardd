@@ -25,7 +25,6 @@ function App() {
 
     const indicatorValue = (value?: number, unit?: string) => {
         if (loading) return 'Cargando...';
-        if (error) return 'Error';
         return value !== undefined ? `${value} ${unit ?? ''}` : 'N/D';
     };
 
