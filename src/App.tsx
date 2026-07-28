@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
@@ -14,35 +14,29 @@ import TableUI from './components/TableUI';
 import ChartUI from './components/ChartUI';
 import useFetchData from './hooks/useFetchData';
 
-/**
- * Componente principal de la aplicación Dashboard
- * 
- * Utiliza el hook useFetchData para obtener datos del clima
- * Maneja tres estados principales:
- * - data: Datos del clima obtenidos de la API
- * - loading: Indica si se están cargando los datos
- * - error: Mensaje de error si algo falla
- */
 function App() {
-	// Estado para la ciudad seleccionada
 	const [selectedOption, setSelectedOption] = useState<string | null>(null);
+	const [lastUpdate, setLastUpdate] = useState<string>('');
 
-	// Hook personalizado para obtener datos del clima
-	// Retorna: { data, loading, error }
 	const { data, loading, error } = useFetchData(selectedOption);
 
-	// Verificar si es dispositivo desktop para mostrar gráficos y tabla
+	useEffect(() => {
+		const interval = setInterval(() => {
+			const now = new Date();
+			setLastUpdate(
+				`${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`
+			);
+		}, 1000);
+
+		return () => clearInterval(interval);
+	}, []);
+
 	const isDesktop = useMediaQuery('(min-width:900px)');
 
-	// Extraer datos horarios si existen
 	const hourlyLabels = data?.hourly.time.slice(0, 24).map((t) => t.split('T')[1]) ?? [];
 	const hourlyTemperature = data?.hourly.temperature_2m.slice(0, 24) ?? [];
 	const hourlyWindSpeed = data?.hourly.wind_speed_10m.slice(0, 24) ?? [];
 
-	/**
-	 * Función auxiliar para formatear valores de indicadores
-	 * Retorna el estado apropiado según el estado de carga/error
-	 */
 	const indicatorValue = (value?: number, unit?: string): string => {
 		if (loading) return 'Cargando...';
 		if (error) return 'Error al cargar';
@@ -53,12 +47,10 @@ function App() {
 		<Box sx={{ flexGrow: 1, p: 3 }}>
 			<Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
 
-				{/* Header */}
 				<Grid size={12}>
 					<HeaderUI />
 				</Grid>
 
-				{/* Alerta de error global */}
 				{error && (
 					<Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
 						<Alert severity="error" sx={{ width: '100%' }}>
@@ -67,19 +59,16 @@ function App() {
 					</Grid>
 				)}
 
-				{/* Alerta de estado */}
 				{!error && (
 					<Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
 						<AlertUI description="No se prevén lluvias" />
 					</Grid>
 				)}
 
-				{/* Selector de ciudad */}
 				<Grid size={{ xs: 12, sm: 6, md: 4 }}>
 					<SelectorUI onOptionSelect={setSelectedOption} />
 				</Grid>
 
-				{/* Indicador de Temperatura */}
 				<Grid size={{ xs: 6, sm: 3, md: 2 }}>
 					<IndicatorUI
 						title="Temperatura (2m)"
@@ -90,7 +79,6 @@ function App() {
 					/>
 				</Grid>
 
-				{/* Indicador de Temperatura Aparente */}
 				<Grid size={{ xs: 6, sm: 3, md: 2 }}>
 					<IndicatorUI
 						title="Temp. aparente"
@@ -101,7 +89,6 @@ function App() {
 					/>
 				</Grid>
 
-				{/* Indicador de Velocidad del Viento */}
 				<Grid size={{ xs: 6, sm: 3, md: 2 }}>
 					<IndicatorUI
 						title="Vel. del viento"
@@ -112,7 +99,6 @@ function App() {
 					/>
 				</Grid>
 
-				{/* Indicador de Humedad Relativa */}
 				<Grid size={{ xs: 6, sm: 3, md: 2 }}>
 					<IndicatorUI
 						title="Humedad relativa"
@@ -123,7 +109,6 @@ function App() {
 					/>
 				</Grid>
 
-				{/* Gráfico de temperatura y viento por hora (solo en desktop) */}
 				{isDesktop && (
 					<Grid size={{ xs: 12, md: 6 }}>
 						<ChartUI
@@ -138,7 +123,6 @@ function App() {
 					</Grid>
 				)}
 
-				{/* Tabla de datos horarios (solo en desktop) */}
 				{isDesktop && (
 					<Grid size={{ xs: 12, md: 6 }}>
 						<TableUI
@@ -153,20 +137,19 @@ function App() {
 					</Grid>
 				)}
 
-				{/* Información adicional */}
 				<Grid size={{ xs: 12, md: 12 }}>
 					<Paper sx={{ p: 2, textAlign: 'center' }}>
 						{loading && (
 							<Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, alignItems: 'center' }}>
 								<CircularProgress size={24} />
-								<span>Cargando información adicional...</span>
+								<span>Cargando datos...</span>
 							</Box>
 						)}
 						{error && (
-							<span>No hay información adicional disponible en este momento</span>
+							<span>Error al obtener datos del clima</span>
 						)}
 						{!loading && !error && (
-							<span>Información del clima disponible</span>
+							<span>Mostrando datos de: {selectedOption ?? 'Guayaquil'} | Hora actual: {lastUpdate}</span>
 						)}
 					</Paper>
 				</Grid>
